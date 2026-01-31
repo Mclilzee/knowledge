@@ -1,49 +1,38 @@
 #![allow(unused)]
 
-enum St {
-    Not(Box<St>),
-    And(Vec<St>)
-}
-
-use std::{
-    collections::{BTreeSet, HashSet},
-    hash::Hash,
-};
-
-trait Status: Eq + Hash + PartialEq {
-    fn status(&self) -> Option<bool>;
-}
-
-#[derive(Eq, Hash, PartialEq)]
-struct Symbol {
-    name: String,
-    status: Option<bool>,
+enum Symbol {
+    Constant(String, Option<bool>),
+    Not(Box<Symbol>),
+    And(Vec<Symbol>),
 }
 
 impl Symbol {
-    fn new(name: String) -> Self {
-        Self { name, status: None }
+    fn constant(name: String, status: Option<bool>) -> Self {
+        Self::Constant(name, status)
     }
-}
 
-impl Status for Symbol {
+    fn and(symbols: Vec<Symbol>) -> Self {
+        Self::And(symbols)
+    }
+
     fn status(&self) -> Option<bool> {
-        self.status
-    }
-}
-
-#[derive(Eq, Hash, PartialEq)]
-struct And<S: Status> {
-    symbols: Vec<S>,
-}
-
-impl<S: Status> And<S> {
-    fn new(symbols: Vec<S>) -> Self {
-        And { symbols }
+        match self {
+            Symbol::And(symbols) => Symbol::and_status(symbols),
+            Symbol::Constant(_, b) => b.clone(),
+            _ => todo!(),
+        }
     }
 
-    fn add(&mut self, symbol: S) {
-        self.symbols.push(symbol);
+    fn and_status(symbols: &[Symbol]) -> Option<bool> {
+        for symbol in symbols {
+            if symbol.status().is_none() {
+                return None;
+            } else if !symbol.status().unwrap() {
+                return Some(false);
+            }
+        }
+
+        Some(true)
     }
 
     fn print(&self) {
@@ -54,46 +43,11 @@ impl<S: Status> And<S> {
     }
 }
 
-impl<S: Status> Status for And<S> {
-    fn status(&self) -> Option<bool> {
-        for symbol in &self.symbols {
-            if symbol.status().is_none() {
-                return None;
-            } else if !symbol.status().unwrap() {
-                return Some(false);
-            }
-        }
-
-        Some(true)
-    }
-}
-
-struct Or {
-    symbols: Vec<Symbol>,
-}
-
-struct Nand {
-    symbols: Vec<Symbol>,
-}
-
-struct Not {
-    symbols: Vec<Symbol>,
-}
-
 fn main() {
-    let mut a = Symbol::new("A".to_string());
-    let mut b = Symbol::new("B".to_string());
-    let mut c = Symbol::new("C".to_string());
-    let mut d = Symbol::new("D".to_string());
-    let mut e = Symbol::new("E".to_string());
-    let mut f = Symbol::new("F".to_string());
-    a.status = Some(true);
-    b.status = Some(true);
-    c.status = Some(true);
-    d.status = Some(true);
-
-    e.status = Some(true);
-    f.status = Some(true);
-    // let and = And::new(HashSet::new(![And::new(vec![a, b, c, d]), And::new(vec![e, f])]);
-    // and.print();
+    let mut a = Symbol::constant("A".to_string(), Some(true));
+    let mut b = Symbol::constant("B".to_string(), Some(true));
+    let mut c = Symbol::constant("C".to_string(), Some(true));
+    let mut d = Symbol::constant("D".to_string(), Some(true));
+    let and = Symbol::and(vec![a, b, c, d]);
+    and.print();
 }
