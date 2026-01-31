@@ -4,6 +4,7 @@ enum Symbol {
     Constant(String, Option<bool>),
     Not(Box<Symbol>),
     And(Vec<Symbol>),
+    Or(Vec<Symbol>),
 }
 
 impl Symbol {
@@ -15,9 +16,14 @@ impl Symbol {
         Self::And(symbols)
     }
 
+    fn or(symbols: Vec<Symbol>) -> Self {
+        Self::Or(symbols)
+    }
+
     fn status(&self) -> Option<bool> {
         match self {
             Symbol::And(symbols) => Symbol::and_status(symbols),
+            Symbol::Or(symbols) => Symbol::or_status(symbols),
             Symbol::Constant(_, b) => b.clone(),
             _ => todo!(),
         }
@@ -35,6 +41,22 @@ impl Symbol {
         Some(true)
     }
 
+    fn or_status(symbols: &[Symbol]) -> Option<bool> {
+        let mut status = Some(false);
+        for symbol in symbols {
+            match symbol.status() {
+                Some(b) => {
+                    if b {
+                        return Some(true);
+                    }
+                }
+                None => status = None,
+            }
+        }
+
+        status
+    }
+
     fn print(&self) {
         match self.status() {
             Some(b) => println!("Status: {b}"),
@@ -44,10 +66,12 @@ impl Symbol {
 }
 
 fn main() {
-    let mut a = Symbol::constant("A".to_string(), Some(true));
-    let mut b = Symbol::constant("B".to_string(), Some(true));
-    let mut c = Symbol::constant("C".to_string(), Some(true));
-    let mut d = Symbol::constant("D".to_string(), Some(true));
-    let and = Symbol::and(vec![a, b, c, d]);
-    and.print();
+    let mut a = Symbol::constant("A".to_string(), Some(false));
+    let mut b = Symbol::constant("B".to_string(), Some(false));
+    let mut c = Symbol::constant("C".to_string(), Some(false));
+    let mut d = Symbol::constant("D".to_string(), None);
+    // let and = Symbol::and(vec![a, b, c, d]);
+    // and.print();
+    let or = Symbol::or(vec![a, b, c, d]);
+    or.print();
 }
