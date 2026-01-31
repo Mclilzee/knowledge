@@ -1,8 +1,8 @@
 #![allow(unused)]
 
-enum Symbol {
-    Name(String),
-    And(Symbol)
+enum St {
+    Not(Box<St>),
+    And(Vec<St>)
 }
 
 use std::{
@@ -33,16 +33,16 @@ impl Status for Symbol {
 }
 
 #[derive(Eq, Hash, PartialEq)]
-struct And<'a, S: Status> {
-    symbols: Vec<&'a S>,
+struct And<S: Status> {
+    symbols: Vec<S>,
 }
 
-impl<'a, S: Status> And<'a, S> {
-    fn new(symbols: Vec<&'a S>) -> Self {
+impl<S: Status> And<S> {
+    fn new(symbols: Vec<S>) -> Self {
         And { symbols }
     }
 
-    fn add(&mut self, symbol: &'a S) {
+    fn add(&mut self, symbol: S) {
         self.symbols.push(symbol);
     }
 
@@ -54,7 +54,7 @@ impl<'a, S: Status> And<'a, S> {
     }
 }
 
-impl<S: Status> Status for And<'_, S> {
+impl<S: Status> Status for And<S> {
     fn status(&self) -> Option<bool> {
         for symbol in &self.symbols {
             if symbol.status().is_none() {
@@ -94,8 +94,6 @@ fn main() {
 
     e.status = Some(true);
     f.status = Some(true);
-    let mut and = And::new(vec![&a, &b, &c]);
-    and.add(&a);
     // let and = And::new(HashSet::new(![And::new(vec![a, b, c, d]), And::new(vec![e, f])]);
-    and.print();
+    // and.print();
 }
