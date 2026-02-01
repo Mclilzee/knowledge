@@ -20,10 +20,15 @@ impl Symbol {
         Self::Or(symbols)
     }
 
+    fn not(symbol: Symbol) -> Self {
+        Self::Not(Box::new(symbol))
+    }
+
     fn status(&self) -> Option<bool> {
         match self {
             Symbol::And(symbols) => Symbol::and_status(symbols),
             Symbol::Or(symbols) => Symbol::or_status(symbols),
+            Symbol::Not(s) => Symbol::not_status(s),
             Symbol::Constant(_, b) => b.clone(),
             _ => todo!(),
         }
@@ -57,6 +62,14 @@ impl Symbol {
         status
     }
 
+    fn not_status(symbol: &Symbol) -> Option<bool> {
+        if let Some(s) = symbol.status() {
+            Some(!s)
+        } else {
+            None
+        }
+    }
+
     fn print(&self) {
         match self.status() {
             Some(b) => println!("Status: {b}"),
@@ -69,9 +82,9 @@ fn main() {
     let mut a = Symbol::constant("A".to_string(), Some(false));
     let mut b = Symbol::constant("B".to_string(), Some(false));
     let mut c = Symbol::constant("C".to_string(), Some(false));
-    let mut d = Symbol::constant("D".to_string(), None);
+    let mut d = Symbol::constant("D".to_string(), Some(false));
     // let and = Symbol::and(vec![a, b, c, d]);
     // and.print();
-    let or = Symbol::or(vec![a, b, c, d]);
+    let mut or = Symbol::or(vec![a, b, c, d]);
     or.print();
 }
