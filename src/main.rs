@@ -1,44 +1,54 @@
 #![allow(unused)]
 
+use std::collections::{HashMap, HashSet};
+
+#[derive(Clone, Copy, Hash, Eq, PartialEq, Debug)]
 enum Symbol {
-    Constant(String, Option<bool>),
-    Not(Box<Symbol>),
-    And(Vec<Symbol>),
-    Or(Vec<Symbol>),
+    Hagrid,
+    Harry,
+    Rain,
 }
 
 impl Symbol {
-    fn constant(name: String, status: Option<bool>) -> Self {
-        Self::Constant(name, status)
+    fn status(&self, model: &HashMap<Symbol, bool>) -> Option<bool> {
+        model.get(self).copied()
     }
+}
 
-    fn and(symbols: Vec<Symbol>) -> Self {
-        Self::And(symbols)
-    }
+enum Logic {
+    Constant(Symbol),
+    Not(Box<Logic>),
+    And(Vec<Logic>),
+    Or(Vec<Logic>),
+}
 
-    fn or(symbols: Vec<Symbol>) -> Self {
-        Self::Or(symbols)
-    }
-
-    fn not(symbol: Symbol) -> Self {
-        Self::Not(Box::new(symbol))
-    }
-
-    fn status(&self) -> Option<bool> {
+impl Logic {
+    fn status(&self, model: &HashMap<Symbol, bool>) -> Option<bool> {
         match self {
-            Symbol::And(symbols) => Symbol::and_status(symbols),
-            Symbol::Or(symbols) => Symbol::or_status(symbols),
-            Symbol::Not(s) => Symbol::not_status(s),
-            Symbol::Constant(_, b) => b.clone(),
+            Logic::And(symbols) => Logic::and_status(symbols, model),
+            Logic::Or(symbols) => Logic::or_status(symbols, model),
+            Logic::Not(s) => Logic::not_status(s, model),
+            Logic::Constant(s) => model.get(s).copied(),
             _ => todo!(),
         }
     }
+    fn and(symbols: Vec<Logic>) -> Self {
+        Self::And(symbols)
+    }
 
-    fn and_status(symbols: &[Symbol]) -> Option<bool> {
+    fn or(symbols: Vec<Logic>) -> Self {
+        Self::Or(symbols)
+    }
+
+    fn not(symbol: Logic) -> Self {
+        Self::Not(Box::new(symbol))
+    }
+
+    fn and_status(symbols: &[Logic], model: &HashMap<Symbol, bool>) -> Option<bool> {
         for symbol in symbols {
-            if symbol.status().is_none() {
+            if symbol.status(model).is_none() {
                 return None;
-            } else if !symbol.status().unwrap() {
+            } else if !symbol.status(model).unwrap() {
                 return Some(false);
             }
         }
@@ -46,10 +56,10 @@ impl Symbol {
         Some(true)
     }
 
-    fn or_status(symbols: &[Symbol]) -> Option<bool> {
+    fn or_status(symbols: &[Logic], model: &HashMap<Symbol, bool>) -> Option<bool> {
         let mut status = Some(false);
         for symbol in symbols {
-            match symbol.status() {
+            match symbol.status(model) {
                 Some(b) => {
                     if b {
                         return Some(true);
@@ -62,16 +72,32 @@ impl Symbol {
         status
     }
 
-    fn not_status(symbol: &Symbol) -> Option<bool> {
-        if let Some(s) = symbol.status() {
+    fn get_symbols(&self) -> HashSet<Symbol> {
+        match self {
+            Logic::And(symbols) => symbols
+                .iter()
+                .flat_map(|s| s.get_symbols().into_iter())
+                .map(|s| s.to_owned())
+                .collect(),
+            Logic::Constant(symbol) => {
+                let mut set = HashSet::new();
+                set.insert(*symbol);
+                set
+            }
+            _ => todo!(),
+        }
+    }
+
+    fn not_status(symbol: &Logic, model: &HashMap<Symbol, bool>) -> Option<bool> {
+        if let Some(s) = symbol.status(model) {
             Some(!s)
         } else {
             None
         }
     }
 
-    fn print(&self) {
-        match self.status() {
+    fn print(&self, model: &HashMap<Symbol, bool>) {
+        match self.status(model) {
             Some(b) => println!("Status: {b}"),
             None => println!("Status: Unknown"),
         }
@@ -79,12 +105,15 @@ impl Symbol {
 }
 
 fn main() {
-    let mut a = Symbol::constant("A".to_string(), Some(false));
-    let mut b = Symbol::constant("B".to_string(), Some(false));
-    let mut c = Symbol::constant("C".to_string(), Some(false));
-    let mut d = Symbol::constant("D".to_string(), Some(false));
-    // let and = Symbol::and(vec![a, b, c, d]);
-    // and.print();
-    let mut or = Symbol::or(vec![a, b, c, d]);
-    or.print();
+    let mut model = HashMap::new();
+    let and = Logic::and(vec![
+        Logic::Constant(Symbol::Hagrid),
+        Logic::Constant(Symbol::Harry),
+    ]);
+    model.insert(Symbol::Hagrid, false);
+    model.insert(Symbol::Harry, false);
+    and.print(&model);
+    println!("{:?}", and.get_symbols());
+    // let mut or = Logic::or(vec![a, b, c, d]);
+    // or.print();
 }
